@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="uz" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alisher AI — Shaxsiy Sun'iy Intellekt</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, rgba(99, 102, 241, 0.14), transparent 45%), #09090b;
+            color: #f4f4f5;
+        }
+        .glass {
+            background: rgba(24, 24, 27, 0.74);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .prose-ai p { margin-bottom: 0.75rem; line-height: 1.65; }
+        .prose-ai p:last-child { margin-bottom: 0; }
+        .prose-ai pre {
+            background: #09090b;
+            border: 1px solid #27272a;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            overflow-x: auto;
+            margin: 0.75rem 0;
+        }
+        .prose-ai code {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            background: rgba(99, 102, 241, 0.16);
+            color: #a5b4fc;
+            padding: 0.15rem 0.35rem;
+            border-radius: 0.35rem;
+        }
+        .prose-ai pre code { background: transparent; color: #e4e4e7; padding: 0; }
+    </style>
+</head>
+<body class="min-h-screen w-full overflow-x-hidden">
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full px-4 pointer-events-none"></div>
+
+    <!-- AUTH SCREEN -->
+    <div id="auth-screen" class="min-h-screen w-full flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-3xl p-6 sm:p-8 shadow-2xl">
+            <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 mx-auto mb-3 flex items-center justify-center text-white font-bold text-lg shadow-lg">
+                AI
+            </div>
+            <h1 class="text-2xl font-bold text-center text-white mb-1">Alisher AI</h1>
+            <p class="text-sm text-zinc-400 text-center mb-6">Shaxsiy sun'iy intellekt yordamchisi</p>
+
+            <form id="auth-form" class="space-y-4">
+                <input type="email" id="auth-email" required placeholder="alisher@example.com"
+                    class="w-full px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-800 text-white text-sm focus:outline-none focus:border-indigo-500">
+                <input type="password" id="auth-password" required minlength="6" placeholder="Parol (kamida 6 belgi)"
+                    class="w-full px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-800 text-white text-sm focus:outline-none focus:border-indigo-500">
+                <button type="submit" class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold transition">
+                    Kirish
+                </button>
+            </form>
+
+            <!-- Google orqali kirish -->
+            <div class="mt-5 pt-4 border-t border-zinc-800">
+                <button type="button" onclick="signInWithGoogle()"
+                    class="w-full py-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+                    <span>Google orqali kirish</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP SCREEN -->
+    <div id="app-screen" class="hidden h-screen w-full flex bg-zinc-950 overflow-hidden">
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="w-72 shrink-0 border-r border-zinc-800/80 bg-zinc-950/90 flex flex-col">
+            <div class="p-4 border-b border-zinc-800/80 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white text-xs font-bold">AI</div>
+                    <div>
+                        <div class="text-sm font-semibold text-white">Alisher AI</div>
+                        <div id="user-email-label" class="text-[11px] text-zinc-400 truncate max-w-[150px]"></div>
+                    </div>
+                </div>
+                <button onclick="createNewChat()" title="Yangi chat" class="px-2.5 py-1.5 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/30 text-indigo-300 text-xs font-medium">
+                    + Yangi
+                </button>
+            </div>
+
+            <div id="chats-list" class="flex-1 overflow-y-auto p-3 space-y-1.5"></div>
+
+            <div class="p-3 border-t border-zinc-800/80 space-y-2">
+                <button onclick="openApiKeyModal()" class="w-full py-2 px-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-200 text-left flex items-center justify-between">
+                    <span>API Kalit</span>
+                    <span id="api-status-dot" class="text-[11px] text-zinc-400">Tekshirilmoqda</span>
+                </button>
+                <button onclick="logoutUser()" class="w-full py-2 px-3 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-xs text-red-300 font-medium">
+                    Chiqish
+                </button>
+            </div>
+        </aside>
+
+        <!-- MAIN CHAT -->
+        <main class="flex-1 flex flex-col min-w-0">
+            <header class="h-14 px-5 border-b border-zinc-800/80 flex items-center justify-between bg-zinc-950/70 backdrop-blur">
+                <div class="flex items-center gap-3 min-w-0">
+                    <h2 id="active-chat-title" class="text-sm font-semibold text-white truncate">Yangi suhbat</h2>
+                    <span class="hidden sm:inline-flex text-[11px] px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                        Gemini 3 Flash
+                    </span>
+                </div>
+                <button onclick="clearActiveChat()" class="px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs text-zinc-300">
+                    Tozalash
+                </button>
+            </header>
+
+            <!-- Quick prompts -->
+            <div class="px-5 py-2.5 border-b border-zinc-900 flex items-center gap-2 overflow-x-auto text-xs">
+                <button type="button" onclick="useQuickPrompt('Python dasturlash tilini boshlang‘ichdan tushuntirib ber.')" class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300">
+                    Python asoslari
+                </button>
+                <button type="button" onclick="useQuickPrompt('Kundalik reja va samaradorlik bo‘yicha 5 ta maslahat ber.')" class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300">
+                    Samaradorlik
+                </button>
+                <button type="button" onclick="useQuickPrompt('O‘zbekiston tarixi haqida qisqa ma’lumot ber.')" class="shrink-0 px-3 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-300">
+                    Tarix
+                </button>
+            </div>
+
+            <div id="messages-container" class="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-4"></div>
+
+            <div id="typing-indicator" class="hidden px-6 pb-2 text-xs text-zinc-400">
+                Alisher AI javob yozmoqda...
+            </div>
+
+            <form id="chat-form" class="p-3 sm:p-4 border-t border-zinc-800/80 flex gap-2 max-w-4xl w-full mx-auto">
+                <textarea id="message-input" rows="1" placeholder="Savolingizni yozing... (Enter — yuborish)"
+                    class="flex-1 px-4 py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-white text-sm resize-none focus:outline-none focus:border-indigo-500"></textarea>
+                <button type="submit" id="send-btn" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition disabled:opacity-50">
+                    Yuborish
+                </button>
+            </form>
+        </main>
+    </div>
+
+    <!-- API KEY MODAL -->
+    <div id="api-key-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md rounded-2xl p-6">
+            <h3 class="text-lg font-semibold text-white mb-2">Gemini API Kalit</h3>
+            <p class="text-xs text-zinc-400 mb-3">Google AI Studio'dan olgan kalitingizni kiriting (`localStorage` da saqlanadi).</p>
+            <input type="password" id="api-key-input" placeholder="AIzaSy..."
+                class="w-full px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-white text-sm mb-4 focus:outline-none focus:border-indigo-500">
+            <div class="flex justify-end gap-2">
+                <button onclick="closeApiKeyModal()" class="px-4 py-2 rounded-xl bg-zinc-800 text-xs text-zinc-300">Bekor</button>
+                <button onclick="saveApiKey()" class="px-4 py-2 rounded-xl bg-indigo-600 text-xs text-white font-semibold">Saqlash</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY_CHATS = 'alisher_ai_chats_v1';
+        const STORAGE_KEY_API = 'alisher_ai_gemini_key';
+        const STORAGE_KEY_GOOGLE = 'alisher_ai_google_email';
+
+        let currentUser = null;
+        let chats = [];
+        let activeChatId = null;
+        let isGenerating = false;
+
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-950 border-emerald-500/40 text-emerald-200',
+                error: 'bg-red-950 border-red-500/40 text-red-200',
+                info: 'bg-zinc-900 border-indigo-500/40 text-indigo-200'
+            };
+            el.className = `px-4 py-3 rounded-xl border text-sm shadow-xl ${styles[type] || styles.info}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
+        }
+
+        function updateApiStatusBadge() {
+            const hasKey = Boolean((localStorage.getItem(STORAGE_KEY_API) || '').trim());
+            const el = document.getElementById('api-status-dot');
+            if (!el) return;
+            el.textContent = hasKey ? 'Ulangan' : 'Kiritilmagan';
+            el.className = hasKey ? 'text-[11px] text-emerald-400' : 'text-[11px] text-amber-400';
+        }
+
+        function loadChats() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY_CHATS);
+                chats = raw ? JSON.parse(raw) : [];
+            } catch {
+                chats = [];
+            }
+            if (!Array.isArray(chats) || chats.length === 0) {
+                const first = {
+                    id: String(Date.now()),
+                    title: 'Yangi suhbat',
+                    messages: [
+                        {
+                            role: 'model',
+                            text: "Assalomu alaykum! Men **Alisher AI**man. Savolingizni yozing, Gemini orqali javob beraman."
+                        }
+                    ]
+                };
+                chats = [first];
+                saveChats();
+            }
+            activeChatId = chats[0].id;
+        }
+
+        function saveChats() {
+            localStorage.setItem(STORAGE_KEY_CHATS, JSON.stringify(chats));
+        }
+
+        function getActiveChat() {
+            return chats.find(c => c.id === activeChatId) || chats[0];
+        }
+
+        function enterApp(user) {
+            currentUser = user;
+            document.getElementById('user-email-label').textContent = user.email;
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('hidden');
+            loadChats();
+            updateApiStatusBadge();
+            renderSidebar();
+            renderMessages();
+        }
+
+        function logoutUser() {
+            currentUser = null;
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+        }
+
+        document.getElementById('auth-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const email = document.getElementById('auth-email').value.trim();
+            if (!email) return;
+            enterApp({ email });
+            showToast("Tizimga kirdingiz!", "success");
+        });
+
+        function signInWithGoogle() {
+            const savedEmail = localStorage.getItem(STORAGE_KEY_GOOGLE) || 'google.user@alisher.ai';
+            localStorage.setItem(STORAGE_KEY_GOOGLE, savedEmail);
+            enterApp({ email: savedEmail });
+            showToast("Google orqali kirdingiz!", "success");
+        }
+
+        function createNewChat() {
+            const newChat = {
+                id: String(Date.now()),
+                title: 'Yangi suhbat',
+                messages: []
+            };
+            chats.unshift(newChat);
+            activeChatId = newChat.id;
+            saveChats();
+            renderSidebar();
+            renderMessages();
+        }
+
+        function selectChat(id) {
+            activeChatId = id;
+            renderSidebar();
+            renderMessages();
+        }
+
+        function clearActiveChat() {
+            const chat = getActiveChat();
+            if (!chat) return;
+            chat.messages = [];
+            chat.title = 'Yangi suhbat';
+            saveChats();
+            renderSidebar();
+            renderMessages();
+            showToast("Suhbat tozalandi", "info");
+        }
+
+        function useQuickPrompt(text) {
+            const input = document.getElementById('message-input');
+            input.value = text;
+            input.focus();
+        }
+
+        function openApiKeyModal() {
+            document.getElementById('api-key-input').value = localStorage.getItem(STORAGE_KEY_API) || '';
+            document.getElementById('api-key-modal').classList.remove('hidden');
+        }
+
+        function closeApiKeyModal() {
+            document.getElementById('api-key-modal').classList.add('hidden');
+        }
+
+        function saveApiKey() {
+            const key = document.getElementById('api-key-input').value.trim();
+            if (!key) {
+                showToast("API kalitni kiriting", "error");
+                return;
+            }
+            localStorage.setItem(STORAGE_KEY_API, key);
+            updateApiStatusBadge();
+            closeApiKeyModal();
+            showToast("API kalit saqlandi!", "success");
+        }
+
+        function renderSidebar() {
+            const list = document.getElementById('chats-list');
+            list.innerHTML = '';
+            chats.forEach(chat => {
+                const active = chat.id === activeChatId;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.onclick = () => selectChat(chat.id);
+                btn.className = `w-full text-left px-3 py-2.5 rounded-xl text-xs truncate transition ${
+                    active
+                        ? 'bg-indigo-600/20 text-indigo-200 border border-indigo-500/30 font-medium'
+                        : 'text-zinc-300 hover:bg-zinc-900 border border-transparent'
+                }`;
+                btn.textContent = chat.title || 'Yangi suhbat';
+                list.appendChild(btn);
+            });
+        }
+
+        function renderMessages() {
+            const chat = getActiveChat();
+            document.getElementById('active-chat-title').textContent = chat?.title || 'Yangi suhbat';
+            const box = document.getElementById('messages-container');
+            box.innerHTML = '';
+
+            if (!chat || chat.messages.length === 0) {
+                box.innerHTML = `
+                    <div class="max-w-xl mx-auto text-center py-16 text-zinc-400 text-sm">
+                        <p class="text-white font-semibold text-base mb-1">Alisher AI tayyor</p>
+                        <p>Pastdagi maydonga savol yozing yoki tezkor mavzulardan birini tanlang.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            chat.messages.forEach(m => {
+                const isUser = m.role === 'user';
+                const row = document.createElement('div');
+                row.className = `max-w-4xl mx-auto flex ${isUser ? 'justify-end' : 'justify-start'}`;
+                const escaped = m.text
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;');
+                const html = isUser
+                    ? `<div class="px-4 py-3 rounded-2xl bg-indigo-600 text-white text-sm max-w-[80%] whitespace-pre-wrap">${escaped}</div>`
+                    : `<div class="px-4 py-3 rounded-2xl bg-zinc-900 border border-zinc-800 text-zinc-100 text-sm max-w-[85%] prose-ai">${marked.parse(m.text)}</div>`;
+                row.innerHTML = html;
+                box.appendChild(row);
+            });
+            box.scrollTop = box.scrollHeight;
+        }
+
+        async function callGemini(messages, promptText) {
+            const apiKey = (localStorage.getItem(STORAGE_KEY_API) || '').trim();
+            if (!apiKey) {
+                throw new Error("Avval 'API Kalit' tugmasi orqali Gemini kalitini saqlang.");
+            }
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(apiKey)}`;
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [
+                        ...messages.map(m => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text }] })),
+                        { role: 'user', parts: [{ text: promptText }] }
+                    ]
+                })
+            });
+            const data = await res.json();
+            if (!res.ok) {
+                throw new Error(data?.error?.message || `API xatosi: ${res.status}`);
+            }
+            return data.candidates?.[0]?.content?.parts?.[0]?.text || "Javob qaytmadi.";
+        }
+
+        async function submitMessage(text) {
+            const chat = getActiveChat();
+            if (!currentUser || !chat || isGenerating || !text) return;
+
+            const priorMessages = [...chat.messages];
+            chat.messages.push({ role: 'user', text });
+            if (chat.title === 'Yangi suhbat') {
+                chat.title = text.slice(0, 34);
+            }
+            saveChats();
+            renderSidebar();
+            renderMessages();
+
+            isGenerating = true;
+            document.getElementById('send-btn').disabled = true;
+            document.getElementById('typing-indicator').classList.remove('hidden');
+
+            try {
+                const reply = await callGemini(priorMessages, text);
+                chat.messages.push({ role: 'model', text: reply });
+                saveChats();
+                renderMessages();
+            } catch (err) {
+                showToast(err.message, 'error');
+            } finally {
+                isGenerating = false;
+                document.getElementById('send-btn').disabled = false;
+                document.getElementById('typing-indicator').classList.add('hidden');
+            }
+        }
+
+        document.getElementById('message-input').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                document.getElementById('chat-form').requestSubmit();
+            }
+        });
+
+        document.getElementById('chat-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('message-input');
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = '';
+            await submitMessage(text);
+        });
+    </script>
+</body>
+</html>
